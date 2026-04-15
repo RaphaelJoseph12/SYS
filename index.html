@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Endorsement Monitoring</title>
+    <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+      }
+    }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-p8fX5w4mdzX2m1YH3GtT4p2LjJ2i3wLh3xhJlJi8OadUe0yYTEZb7XEHcJQ+u3lkao46xYfC+sp/+PZgnO1xAw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        * {
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+        html, body {
+            min-height: 100%;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2efff 50%, #cfe4ff 100%);
+            color: #1e3a8a;
+            margin: 0;
+            padding: 0;
+            letter-spacing: 0.3px;
+        }
+        .page-wrapper {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 28px 20px 48px;
+        }
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 34px;
+            color: #1e3a8a;
+        }
+        .header-icon {
+            width: 64px;
+            height: 64px;
+            display: grid;
+            place-items: center;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(30, 58, 138, 0.18));
+            box-shadow: 0 18px 40px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255,255,255,0.22);
+            font-size: 1.9rem;
+            color: #1e3a8a;
+        }
+        .header h1 {
+            font-size: clamp(1.9rem, 3vw, 2.6rem);
+            margin: 0 0 6px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            color: #1e3a8a;
+        }
+        .header p {
+            margin: 0;
+            color: rgba(30, 58, 138, 0.85);
+            max-width: 560px;
+            font-size: 1rem;
+            font-weight: 300;
+            line-height: 1.6;
+        }
+        .view-tabs {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 36px;
+            background: rgba(59, 130, 246, 0.08);
+            padding: 8px;
+            border-radius: 16px;
+            width: fit-content;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        .view-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            background: transparent;
+            color: rgba(30, 58, 138, 0.75);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .view-tab:hover {
+            color: #0f4caa;
+            background: rgba(59, 130, 246, 0.12);
+        }
+        .view-tab.active {
+            background: #0f4caa;
+            color: white;
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
+        }
+        .card {
+            border-radius: 18px;
+            background: rgba(255,255,255,0.98);
+            box-shadow: 0 20px 50px rgba(59, 130, 246, 0.12), 0 1px 0 rgba(255,255,255,0.3);
+            overflow: hidden;
+            margin-bottom: 32px;
+            border: 1px solid rgba(59, 130, 246, 0.16);
+        }
+        .card-header {
+            padding: 22px 24px;
+            background: linear-gradient(135deg, #0f4caa 0%, #2563eb 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+        .card-header i {
+            font-size: 1.2rem;
+            opacity: 0.95;
+        }
+        .card-header h2 {
+            font-size: 1.35rem;
+            margin: 0;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .card-body {
+            padding: 32px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 24px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .field-wide {
+            grid-column: 1 / -1;
+        }
+        .field label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #1e3a8a;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.84rem;
+        }
+        .field input,
+        .field select {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 13px 15px;
+            font-size: 0.95rem;
+            color: #0f172a;
+            background: white;
+            transition: all 0.25s ease;
+            font-weight: 500;
+        }
+        .field input:hover,
+        .field select:hover {
+            border-color: #fed7aa;
+            background: #fef7ed;
+        }
+        .field input:focus,
+        .field select:focus {
+            outline: none;
+            border-color: #92400e;
+            box-shadow: 0 0 0 3px rgba(154, 52, 18, 0.12), inset 0 1px 2px rgba(0,0,0,0.05);
+            background: white;
+        }
+        .field select {
+            appearance: none;
+            cursor: pointer;
+            background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%);
+            background-position: calc(100% - 15px) calc(50% - 6px), calc(100% - 11px) calc(50% - 6px);
+            background-size: 8px 8px, 8px 8px;
+            background-repeat: no-repeat;
+            padding-right: 38px;
+        }
+        .field small {
+            color: #dc2626;
+            display: none;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+        .field small.show {
+            display: block;
+            animation: shake-x 0.3s ease;
+        }
+        @keyframes shake-x {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 28px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 24px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.95rem;
+            text-transform: none;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0f4caa 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 8px 16px rgba(37, 99, 235, 0.3);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #2563eb 0%, #0f4caa 100%);
+        }
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+            font-weight: 600;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #cbd5e1;
+        }
+        .btn-danger {
+            background: #fca5a5;
+            color: #7f1d1d;
+            font-weight: 600;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: #f87171;
+        }
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 0.8rem;
+        }
+        .search-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .search-row input {
+            flex: 1;
+            min-width: 240px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 13px 15px;
+            font-size: 0.95rem;
+        }
+        .search-row input:focus {
+            outline: none;
+            border-color: #92400e;
+            box-shadow: 0 0 0 3px rgba(154, 52, 18, 0.12);
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1024px;
+        }
+        thead {
+            background: linear-gradient(to right, #f8fafc 0%, #f1f5f9 100%);
+            border-bottom: 2px solid #e2e8f0;
+        }
+        th, td {
+            padding: 16px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        th:hover {
+            background: #fef7ed;
+        }
+        th.sortable:after {
+            content: '↕';
+            font-size: 0.65rem;
+            margin-left: 6px;
+            color: #cbd5e1;
+            opacity: 0.6;
+        }
+        th.sorted-asc:after {
+            content: '↑';
+            color: #92400e;
+            opacity: 1;
+        }
+        th.sorted-desc:after {
+            content: '↓';
+            color: #92400e;
+            opacity: 1;
+        }
+        td {
+            font-size: 0.93rem;
+            color: #475569;
+            font-weight: 500;
+        }
+        tbody tr {
+            transition: background-color 0.15s ease;
+        }
+        tbody tr:hover td {
+            background: #e0f2fe;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-pending { background: #fef3c7; color: #78350f; }
+        .status-signed { background: #bfdbfe; color: #1e40af; }
+        .status-deployed { background: #a7f3d0; color: #065f46; }
+        .empty-state {
+            padding: 80px 20px;
+            text-align: center;
+            color: #94a3b8;
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            opacity: 0.6;
+        }
+        .empty-state p {
+            font-size: 1.05rem;
+            margin: 0;
+        }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            min-width: 300px;
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            z-index: 50;
+            animation: slide-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+        }
+        .toast.success { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .toast.error { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+        .toast.info { background: linear-gradient(135deg, #92400e, #78350f); }
+        @keyframes slide-in {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(146, 64, 14, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 40;
+            padding: 16px;
+            backdrop-filter: blur(2px);
+        }
+        .modal.show { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            animation: modal-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modal-pop {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: #1f2937;
+            letter-spacing: -0.5px;
+        }
+        .modal-body {
+            color: #64748b;
+            margin-bottom: 28px;
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 1024px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            table { min-width: 900px; }
+        }
+        @media (max-width: 640px) {
+            .page-wrapper { padding: 24px 16px 32px; margin: 0; }
+            .header { gap: 16px; margin-bottom: 32px; }
+            .header-icon { width: 56px; height: 56px; }
+            .header h1 { font-size: 1.7rem; }
+            .view-tabs { margin-bottom: 24px; }
+            .card-header, .card-body { padding: 18px 14px; }
+            .card-body { padding: 18px 14px; }
+            .actions { justify-content: stretch; }
+            .btn { width: 100%; }
+            .search-row { flex-direction: column; align-items: stretch; }
+            .search-row input { min-width: unset; }
+            .table-wrapper { overflow-x: scroll; }
+            table { min-width: 760px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <header class="header">
+            <div class="header-icon"><i class="fas fa-shield-alt fa-lg"></i></div>
+            <div>
+                <h1>System Endorsement Monitoring</h1>
+                <p>Track endorsements, approvals, and deployments with Firestore-backed records.</p>
+            </div>
+        </header>
+        <div class="view-tabs">
+            <button class="view-tab active" id="tabInput" type="button" onclick="showView('input')"><i class="fas fa-edit"></i> Input</button>
+            <button class="view-tab" id="tabSearch" type="button" onclick="showView('search')"><i class="fas fa-search"></i> Search</button>
+        </div>
+        <div id="inputView">
+            <section class="card">
+                <div class="card-header"><i class="fas fa-edit"></i><h2 id="formHeader">Add New Record</h2></div>
+                <div class="card-body">
+                <form id="recordForm">
+                    <div class="grid-3">
+                        <div class="field">
+                            <label for="controlNo">Control No.</label>
+                            <input id="controlNo" type="text" disabled placeholder="Auto-generated">
+                        </div>
+                        <div class="field">
+                            <label for="endorsementDate">Endorsement Date</label>
+                            <input id="endorsementDate" type="date">
+                            <small id="endorsementDateError">Endorsement Date cannot be in the future.</small>
+                        </div>
+                        <div class="field">
+                            <label for="status">Status</label>
+                            <input id="status" type="text" placeholder="Enter status" autocomplete="off">
+                        </div>
+                        <div class="field field-wide">
+                            <label for="applicationSystem">Application System</label>
+                            <input id="applicationSystem" type="text" placeholder="e.g. ERP v2.1" autocomplete="off">
+                            <small id="applicationSystemError">Application System is required.</small>
+                        </div>
+                        <div class="field">
+                            <label for="department">Department</label>
+                            <select id="department">
+                                <option value="">Select department</option>
+                                <option value="SYSTEMS DEVELOPMENT DEPARTMENT I">SYSTEMS DEVELOPMENT DEPARTMENT I</option>
+                                <option value="SYSTEMS DEVELOPMENT DEPARTMENT II">SYSTEMS DEVELOPMENT DEPARTMENT II</option>
+                                <option value="SYSTEMS DEVELOPMENT DEPARTMENT III">SYSTEMS DEVELOPMENT DEPARTMENT III</option>
+                            </select>
+                            <small id="departmentError">Department is required.</small>
+                        </div>
+                        <div class="field">
+                            <label for="division">Division</label>
+                            <select id="division">
+                                <option value="">Select division</option>
+                                <option value="DIVISION I">DIVISION I</option>
+                                <option value="DIVISION II">DIVISION II</option>
+                                <option value="DIVISION III">DIVISION III</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="developers">Developer/s</label>
+                            <input id="developers" type="text" placeholder="Developer/s">
+                        </div>
+                        <div class="field">
+                            <label for="ticketNo">Ticket No.</label>
+                            <input id="ticketNo" type="text" placeholder="Ticket number">
+                        </div>
+                        <div class="field">
+                            <label for="irfTicketNo">IRF Ticket No.</label>
+                            <input id="irfTicketNo" type="text" placeholder="IRF ticket number">
+                        </div>
+                        <div class="field">
+                            <label for="irfDate">IRF Date</label>
+                            <input id="irfDate" type="date">
+                        </div>
+                        <div class="field">
+                            <label for="testers">Tester/s</label>
+                            <select id="testers">
+                                <option value="">Select tester</option>
+                                <option value="AMBROCIO">AMBROCIO</option>
+                                <option value="DOCTORE">DOCTORE</option>
+                                <option value="SABILLO">SABILLO</option>
+                                <option value="GAERLAN">GAERLAN</option>
+                                <option value="VIBAR">VIBAR</option>
+                                <option value="SAN JOSE">SAN JOSE</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="signOffDate">Sign-off Date</label>
+                            <input id="signOffDate" type="date">
+                            <small id="signOffDateError">Sign-off Date cannot be after Deployment Date.</small>
+                        </div>
+                        <div class="field">
+                            <label for="deploymentDate">Deployment Date</label>
+                            <input id="deploymentDate" type="date">
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button type="reset" class="btn btn-secondary" id="resetBtn"><i class="fas fa-rotate-left"></i> Reset Form</button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn"><i class="fas fa-plus"></i><span id="submitLabel">Add Record</span></button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        </div>
+        <div id="searchView" style="display:none;">
+        <section class="card">
+            <div class="card-header"><i class="fas fa-search"></i><h2>Search & Filter</h2></div>
+            <div class="card-body">
+                <div class="search-row">
+                    <input id="searchInput" type="text" placeholder="Search by any field...">
+                    <button type="button" class="btn btn-secondary" id="clearSearchBtn"><i class="fas fa-times"></i> Clear</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><i class="fas fa-table"></i><h2>Records</h2><span class="ml-auto text-sm text-slate-200"><span id="recordCount">0</span> records</span></div>
+            <div class="card-body">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-column="controlNo">Control No.</th>
+                                <th class="sortable" data-column="department">Department</th>
+                                <th class="sortable" data-column="applicationSystem">Name of System and Version</th>
+                                <th class="sortable" data-column="developers">Programmer/s</th>
+                                <th class="sortable" data-column="ticketNo">Ticket Number</th>
+                                <th class="sortable" data-column="endorsementDate">Endorsement Date</th>
+                                <th class="sortable" data-column="signOffDate">Sign-off Date</th>
+                                <th class="sortable" data-column="deploymentDate">Deployment</th>
+                                <th class="sortable" data-column="status">Status</th>
+                                <th class="sortable" data-column="irfTicketNo">IRF Ticket No.</th>
+                                <th class="sortable" data-column="irfDate">IRF Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr><td colspan="12" class="empty-state"><i class="fas fa-inbox"></i><p>No records yet. Add a new record.</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        </div>
+    </div>
+
+    <div class="modal" id="deleteModal">
+        <div class="modal-box">
+            <div class="modal-title">Confirm Deletion</div>
+            <div class="modal-body">Are you sure you want to delete this record? This cannot be undone.</div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
